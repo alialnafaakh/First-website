@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heart Picture Matcher</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 90%;
+        }
+
+        h1 {
+            color: #e91e63;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-section {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .upload-box {
+            width: 200px;
+            height: 200px;
+            border: 3px dashed #e91e63;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-box:hover {
+            border-color: #c2185b;
+            background: #fff0f5;
+            transform: scale(1.05);
+        }
+
+        .upload-box img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+
+        .upload-box label {
+            color: #e91e63;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        button {
+            background: linear-gradient(135deg, #e91e63, #f06292);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(233, 30, 99, 0.4);
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(233, 30, 99, 0.6);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .heart-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #ff6b9d 0%, #c44569 50%, #ff6b9d 100%);
+            background-size: 200% 200%;
+            animation: gradientShift 8s ease infinite;
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .heart-container.active {
+            display: flex;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .moving-image {
+            position: fixed;
+            width: 200px;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 15px;
+            z-index: 999;
+            transition: all 1.2s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .heart-shape {
+            position: relative;
+            width: 500px;
+            height: 450px;
+            filter: drop-shadow(0 0 40px rgba(255, 255, 255, 0.6)) 
+                    drop-shadow(0 0 80px rgba(255, 107, 157, 0.8))
+                    drop-shadow(0 20px 40px rgba(0, 0, 0, 0.3));
+            animation: heartbeat 2s ease-in-out infinite, heartGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            14% { transform: scale(1.08); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.08); }
+            70% { transform: scale(1); }
+        }
+
+        @keyframes heartGlow {
+            0%, 100% { 
+                filter: drop-shadow(0 0 40px rgba(255, 255, 255, 0.6)) 
+                        drop-shadow(0 0 80px rgba(255, 107, 157, 0.8))
+                        drop-shadow(0 20px 40px rgba(0, 0, 0, 0.3));
+            }
+            50% { 
+                filter: drop-shadow(0 0 60px rgba(255, 255, 255, 0.9)) 
+                        drop-shadow(0 0 120px rgba(255, 107, 157, 1))
+                        drop-shadow(0 20px 40px rgba(0, 0, 0, 0.3));
+            }
+        }
+
+        .heart-shape::before,
+        .heart-shape::after {
+            content: "";
+            position: absolute;
+            width: 250px;
+            height: 400px;
+            background: transparent;
+            border-radius: 250px 250px 0 0;
+            overflow: hidden;
+        }
+
+        .heart-shape::before {
+            left: 125px;
+            transform: rotate(-45deg);
+            transform-origin: 0 100%;
+        }
+
+        .heart-shape::after {
+            left: 0;
+            transform: rotate(45deg);
+            transform-origin: 100% 100%;
+        }
+
+        .heart-images {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            clip-path: path('M250,50 C250,50 350,0 400,50 C450,100 450,150 450,200 C450,300 350,400 250,450 C150,400 50,300 50,200 C50,150 50,100 100,50 C150,0 250,50 250,50 Z');
+        }
+
+        .heart-images::before {
+            content: '';
+            position: absolute;
+            inset: -5px;
+            background: linear-gradient(45deg, #ff1744, #ff4081, #ff1744);
+            background-size: 200% 200%;
+            animation: borderGlow 3s ease infinite;
+            clip-path: path('M250,50 C250,50 350,0 400,50 C450,100 450,150 450,200 C450,300 350,400 250,450 C150,400 50,300 50,200 C50,150 50,100 100,50 C150,0 250,50 250,50 Z');
+            z-index: -1;
+        }
+
+        @keyframes borderGlow {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .heart-images img {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .heart-images img:first-child {
+            clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+        }
+
+        .heart-images img:nth-child(2) {
+            clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%);
+        }
+
+        .particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            animation: float 3s ease-in-out infinite;
+            opacity: 0;
+        }
+
+        .particle.heart-particle {
+            width: 15px;
+            height: 15px;
+            background: #ff1744;
+            clip-path: polygon(50% 20%, 80% 0%, 100% 30%, 100% 60%, 50% 100%, 0% 60%, 0% 30%, 20% 0%);
+        }
+
+        .particle.star-particle {
+            width: 12px;
+            height: 12px;
+            background: white;
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+        }
+
+        .particle.circle-particle {
+            width: 10px;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.9;
+            }
+            90% {
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-120px) translateX(var(--drift)) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: white;
+            color: #e91e63;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1001;
+        }
+
+        .try-again-btn {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            color: #e91e63;
+            border: 2px solid #e91e63;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1001;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .try-again-btn:hover {
+            background: #e91e63;
+            color: white;
+            transform: translateX(-50%) translateY(-2px);
+            box-shadow: 0 8px 20px rgba(233, 30, 99, 0.6);
+        }
+
+        .sparkle {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: sparkle 2.5s ease-in-out infinite;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .sparkle.small { width: 3px; height: 3px; }
+        .sparkle.medium { width: 5px; height: 5px; }
+        .sparkle.large { width: 8px; height: 8px; }
+
+        @keyframes sparkle {
+            0%, 100% {
+                opacity: 0;
+                transform: scale(0) rotate(0deg);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.5) rotate(180deg);
+            }
+        }
+
+        .light-ray {
+            position: absolute;
+            width: 2px;
+            height: 100px;
+            background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.8), transparent);
+            animation: rotateRay 4s linear infinite;
+            transform-origin: center 50px;
+        }
+
+        @keyframes rotateRay {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💖 Heart Picture Matcher 💖</h1>
+        
+        <div class="upload-section">
+            <div class="upload-box" id="box1">
+                <input type="file" id="file1" accept="image/*">
+                <label for="file1">📷 Upload Picture 1</label>
+            </div>
+            
+            <div class="upload-box" id="box2">
+                <input type="file" id="file2" accept="image/*">
+                <label for="file2">📷 Upload Picture 2</label>
+            </div>
+        </div>
+        
+        <button id="matchBtn" disabled>Create Heart Magic ✨</button>
+    </div>
+
+    <div class="heart-container" id="heartContainer">
+        <button class="close-btn" id="closeBtn">×</button>
+        <button class="try-again-btn" id="tryAgainBtn">🔄 Try New Pictures</button>
+        <div class="heart-shape">
+            <div class="heart-images" id="heartImages"></div>
+        </div>
+        <div class="particles" id="particles"></div>
+    </div>
+
+    <script>
+        let image1 = null;
+        let image2 = null;
+
+        const file1Input = document.getElementById('file1');
+        const file2Input = document.getElementById('file2');
+        const box1 = document.getElementById('box1');
+        const box2 = document.getElementById('box2');
+        const matchBtn = document.getElementById('matchBtn');
+        const heartContainer = document.getElementById('heartContainer');
+        const heartImages = document.getElementById('heartImages');
+        const closeBtn = document.getElementById('closeBtn');
+        const tryAgainBtn = document.getElementById('tryAgainBtn');
+        const particles = document.getElementById('particles');
+
+        file1Input.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    image1 = event.target.result;
+                    box1.innerHTML = `<img src="${image1}" alt="Picture 1">`;
+                    checkBothImages();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        file2Input.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    image2 = event.target.result;
+                    box2.innerHTML = `<img src="${image2}" alt="Picture 2">`;
+                    checkBothImages();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function checkBothImages() {
+            if (image1 && image2) {
+                matchBtn.disabled = false;
+            }
+        }
+
+        function resetUpload() {
+            // Reset images
+            image1 = null;
+            image2 = null;
+            
+            // Reset file inputs
+            file1Input.value = '';
+            file2Input.value = '';
+            
+            // Reset upload boxes
+            box1.innerHTML = `
+                <input type="file" id="file1" accept="image/*">
+                <label for="file1">📷 Upload Picture 1</label>
+            `;
+            box2.innerHTML = `
+                <input type="file" id="file2" accept="image/*">
+                <label for="file2">📷 Upload Picture 2</label>
+            `;
+            
+            // Disable button
+            matchBtn.disabled = true;
+            
+            // Close heart container
+            heartContainer.classList.remove('active');
+            particles.innerHTML = '';
+            
+            // Re-attach event listeners
+            const newFile1Input = document.getElementById('file1');
+            const newFile2Input = document.getElementById('file2');
+            
+            newFile1Input.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        image1 = event.target.result;
+                        box1.innerHTML = `<img src="${image1}" alt="Picture 1">`;
+                        checkBothImages();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            newFile2Input.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        image2 = event.target.result;
+                        box2.innerHTML = `<img src="${image2}" alt="Picture 2">`;
+                        checkBothImages();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        matchBtn.addEventListener('click', function() {
+            // Get positions of upload boxes
+            const box1Rect = box1.getBoundingClientRect();
+            const box2Rect = box2.getBoundingClientRect();
+            
+            // Create moving image elements
+            const movingImg1 = document.createElement('img');
+            movingImg1.src = image1;
+            movingImg1.className = 'moving-image';
+            movingImg1.style.left = box1Rect.left + 'px';
+            movingImg1.style.top = box1Rect.top + 'px';
+            
+            const movingImg2 = document.createElement('img');
+            movingImg2.src = image2;
+            movingImg2.className = 'moving-image';
+            movingImg2.style.left = box2Rect.left + 'px';
+            movingImg2.style.top = box2Rect.top + 'px';
+            
+            document.body.appendChild(movingImg1);
+            document.body.appendChild(movingImg2);
+            
+            // Animate to center
+            setTimeout(() => {
+                const centerX = window.innerWidth / 2 - 100;
+                const centerY = window.innerHeight / 2 - 100;
+                
+                movingImg1.style.left = (centerX - 80) + 'px';
+                movingImg1.style.top = centerY + 'px';
+                movingImg1.style.transform = 'scale(1.2) rotate(-10deg)';
+                
+                movingImg2.style.left = (centerX + 80) + 'px';
+                movingImg2.style.top = centerY + 'px';
+                movingImg2.style.transform = 'scale(1.2) rotate(10deg)';
+            }, 50);
+            
+            // Show heart after animation
+            setTimeout(() => {
+                movingImg1.style.opacity = '0';
+                movingImg2.style.opacity = '0';
+                
+                setTimeout(() => {
+                    movingImg1.remove();
+                    movingImg2.remove();
+                    
+                    heartImages.innerHTML = `
+                        <img src="${image1}" alt="Left Heart">
+                        <img src="${image2}" alt="Right Heart">
+                    `;
+                    heartContainer.classList.add('active');
+                    createParticles();
+                    createSparkles();
+                }, 300);
+            }, 1300);
+        });
+
+        closeBtn.addEventListener('click', function() {
+            heartContainer.classList.remove('active');
+            particles.innerHTML = '';
+        });
+
+        tryAgainBtn.addEventListener('click', function() {
+            resetUpload();
+        });
+
+        function createParticles() {
+            particles.innerHTML = '';
+            const particleTypes = ['heart-particle', 'star-particle', 'circle-particle'];
+            
+            for (let i = 0; i < 60; i++) {
+                const particle = document.createElement('div');
+                const randomType = particleTypes[Math.floor(Math.random() * particleTypes.length)];
+                particle.className = `particle ${randomType}`;
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.setProperty('--drift', (Math.random() - 0.5) * 300 + 'px');
+                particle.style.animationDelay = Math.random() * 3 + 's';
+                particle.style.animationDuration = (2 + Math.random() * 2) + 's';
+                particles.appendChild(particle);
+            }
+        }
+
+        function createSparkles() {
+            const sizes = ['small', 'medium', 'large'];
+            
+            for (let i = 0; i < 40; i++) {
+                const sparkle = document.createElement('div');
+                const randomSize = sizes[Math.floor(Math.random() * sizes.length)];
+                sparkle.className = `sparkle ${randomSize}`;
+                sparkle.style.left = Math.random() * 100 + '%';
+                sparkle.style.top = Math.random() * 100 + '%';
+                sparkle.style.animationDelay = Math.random() * 2.5 + 's';
+                particles.appendChild(sparkle);
+            }
+            
+            // Add rotating light rays
+            for (let i = 0; i < 8; i++) {
+                const ray = document.createElement('div');
+                ray.className = 'light-ray';
+                ray.style.left = '50%';
+                ray.style.top = '50%';
+                ray.style.animationDelay = (i * 0.5) + 's';
+                ray.style.transform = `rotate(${i * 45}deg)`;
+                particles.appendChild(ray);
+            }
+        }
+    </script>
+</body>
+</html>
